@@ -1,75 +1,94 @@
-![Course](images/banner.jpg)
+# Anomaly Twin Academy
 
-## Table of Contents
-1. [Description](#description)
-2. [Information](#information)
-3. [File descriptions](#files)
-4. [Certificate](#certificate)
+Personalized technical learning for **NVIDIA DLI — Applications of AI for Anomaly Detection**.
 
-<a name="descripton"></a>
-## Description
+This is not a PDF chatbot. The loop is **Learn → Predict → Experiment → Observe → Explain → Diagnose → Practice → Prove mastery**, grounded in the notebooks and slides under `course-materials/`.
 
-Whether your organization needs to monitor cybersecurity threats, fraudulent financial transactions, product defects, or equipment health, artificial intelligence can help catch data abnormalities before they impact your business. AI models can be trained and deployed to automatically analyze datasets, define “normal behavior,” and identify breaches in patterns quickly and effectively. These models can then be used to predict future anomalies. With massive amounts of data available across industries and subtle distinctions between normal and abnormal patterns, it’s critical that organizations use AI to quickly detect anomalies that pose a threat.
+First launch asks: **which API do you want?** Demo (offline), OpenAI, or NVIDIA NIM. Voice (ElevenLabs / Sarvam / OpenAI Realtime) and Perplexity stay optional.
 
-In this workshop, we learned how to identify anomalies and failures in time-series data, estimate the remaining useful life of the corresponding parts, and map anomalies to failure conditions. More specifically, how to prepare time-series data for AI model training, develop an XGBoost ensemble tree model, build a deep learning model using a long short-term memory (LSTM) network, and create an autoencoder that detects anomalies for predictive maintenance. At the end of the workshop, we are able to use AI to estimate the condition of equipment and predict when maintenance should be performed.
+## Screenshots (run locally)
 
-<a name="information"></a>
-## Information
+Open `http://localhost:3000` after the five-minute launch. You should see the provider picker, then a dashboard answering what you know / forget / learn next.
 
-The overall goals of this course were the following:
-> - Prepare data and build, train, and evaluate models using XGBoost, autoencoders, and GANs;
-> - Detect anomalies in datasets with both labeled and unlabeled data;
-> - Classify anomalies into multiple categories regardless of whether the original data was labeled.
+```mermaid
+flowchart LR
+  subgraph web [apps/web Next.js]
+    UI[Dashboard Tutor Notebooks Twins]
+  end
+  subgraph api [services/api FastAPI]
+    Ingest[Ingest PPTX+IPYNB]
+    Graph[Concept graph]
+    Tutor[Tutor providers]
+    Twin[TwinStateEngine]
+  end
+  subgraph extra [Optional]
+    OV[Omniverse bridge]
+    NIM[NVIDIA NIM]
+    OAI[OpenAI]
+  end
+  UI --> api
+  Ingest --> Graph
+  Graph --> Tutor
+  Twin --> UI
+  Twin --> OV
+  Tutor --> NIM
+  Tutor --> OAI
+```
 
-More detailed information and links for the course can be found on the [course website](https://www.nvidia.com/en-us/training/instructor-led-workshops/anomaly-detection/).
+## Five-minute local launch (no GPU, no paid API)
 
-<a name="files"></a>
-## File descriptions
+```bash
+python3 -m pip install -r services/api/requirements.txt
+python3 -m pip install -e services/twin-engine
+cd apps/web && npm install && cd ../..
+# terminal 1
+PYTHONPATH=services/api:services/twin-engine python3 -m uvicorn app.main:app --app-dir services/api --port 8000
+# terminal 2
+cd apps/web && npm run dev
+```
 
-The description of the files in this repository can be found below:
-- 1 - Anomaly Detection in Network Data Using GPU-Accelerated XGBoost:
-  - [Lab1-Anomaly Detection in Network Data using GPU-Accelerated XGBoost](https://github.com/HROlive/Applications-of-AI-for-Anomaly-Detection/blob/main/Lab1-Anomaly%20Detection%20in%20Network%20Data%20using%20GPU-Accelerated%20XGBoost.ipynb) - Notebook;
-  - [Lab1-preprocess_data](https://github.com/HROlive/Applications-of-AI-for-Anomaly-Detection/blob/main/Lab1-preprocess_data.py) - Script;
-  - [Lab1-Presentation](https://github.com/HROlive/Applications-of-AI-for-Anomaly-Detection/blob/main/Lab1-Presentation.pptx) - Slides;
-<br></br>
-  > Learn how to detect anomalies using supervised learning:
-    > - Prepare data for GPU acceleration using the provided dataset.
-    > - Train a binary and multi-class classifier using the popular machine learning algorithm XGBoost.
-    > - Assess and improve your model’s performance before deployment.
-______________
-- 2 - Anomaly Detection in Network Data Using GPU-Accelerated Autoencoder:
-  - [Lab2-Network Anomaly Detection using Autoencoders](https://github.com/HROlive/Applications-of-AI-for-Anomaly-Detection/blob/main/Lab2-Network%20Anomaly%20Detection%20using%20Autoencoders.ipynb) - Notebook;
-  - [Lab2-preprocess_data](https://github.com/HROlive/Applications-of-AI-for-Anomaly-Detection/blob/main/Lab2-preprocess_data.py) - Script;
-  - [Lab2-Presentation](https://github.com/HROlive/Applications-of-AI-for-Anomaly-Detection/blob/main/Lab2-Presentation.pptx) - Slides;
-<br></br>
-  > Learn how to detect anomalies using modern unsupervised learning:
-    > - Build and train a deep learning-based autoencoder to work with unlabeled data.
-    > - Apply techniques to separate anomalies into multiple classes.
-    > - Explore other applications of GPU-accelerated autoencoders.
-______________
-- 3 - Anomaly Detection in Network Data Using GANs:
-  - [Lab3-Anomaly Detection in Network Data using GANS](https://github.com/HROlive/Applications-of-AI-for-Anomaly-Detection/blob/main/Lab3-Anomaly%20Detection%20in%20Network%20Data%20using%20GANS.ipynb) - Notebook;
-  - [Lab3-preprocess_data](https://github.com/HROlive/Applications-of-AI-for-Anomaly-Detection/blob/main/Lab3-preprocess_data.py) - Script;
-  - [Lab3-Presentation](https://github.com/HROlive/Applications-of-AI-for-Anomaly-Detection/blob/main/Lab3-Presentation.pptx) - Slides;
-<br></br>
-  > Learn how to detect anomalies using GANs:
-    > - Train an unsupervised learning model to create new data.
-    > - Use that new data to turn the problem into a supervised learning problem.
-    > - Compare the performance of this new approach to more established approaches.
-______________
-- 4 - Workshop Assessment - Building and training an Xgboost model, an autoencoder neural network and detecting anomalies using different thresholding methods:
-  - [Workshop Assessment](https://github.com/HROlive/Applications-of-AI-for-Anomaly-Detection/blob/main/Assessment.ipynb) - Notebook;
-  - [Assessment-preprocess_data](https://github.com/HROlive/Applications-of-AI-for-Anomaly-Detection/blob/main/Assessment-preprocess_data.py) - Script;
-  - [Assessment-Presentation](https://github.com/HROlive/Applications-of-AI-for-Anomaly-Detection/blob/main/Assessment-Presentation.pptx) - Slides;
-<br></br>
-  > Learn how to detect anomalies using GANs:
-    > - Train an unsupervised learning model to create new data.
-    > - Use that new data to turn the problem into a supervised learning problem.
-    > - Compare the performance of this new approach to more established approaches.
+Or `bash scripts/dev.sh`. Compose: `docker compose up --build`.
 
-<a name="certificate"></a>
-## Certificate
+Visit `http://localhost:3000`. Choose **Demo**. Take the diagnostic. Run the class-imbalance twin. Open Lab 1 in Notebook Studio.
 
-The certificate for the workshop can be found below:
+## Course ingestion
 
-["Applications of AI for Anomaly Detection" - NVIDIA Deep Learning Institute](https://learn.nvidia.com/certificates?id=Fqog-k82S_-37dzkHCcV2A) (Issued On: March 2023 - date mismatch because of account change)
+On API boot, notebooks, PPTX, and preprocess scripts are parsed **without execution**. Locators look like `{ "source_type": "notebook", "file": "…ipynb", "cell_index": 42 }`.
+
+## AI tutor
+
+`TutorModelProvider` with Demo / OpenAI / NVIDIA NIM. Course Mode refuses unsupported claims. Research Mode labels `EXTERNAL_RESEARCH`. Each answer can expand **How this answer was served** (tokens, latency).
+
+## Digital twins
+
+Ten educational simulations (feature pipeline, imbalance, GPU XGBoost, autoencoder, ROC threshold, GAN training/detector, method compare, latent clusters, assessment). Output is always `SIMULATED_RESULT`.
+
+## Omniverse
+
+This repo had **no** Kit application. See `docs/omniverse-repo-analysis.md`. Web twins are the product; `services/omniverse-bridge` streams TwinState JSON.
+
+## Voice
+
+Optional ElevenLabs TTS, Sarvam Indic, OpenAI Realtime adapter. Interrupt = client abort (tutor Stop button).
+
+## Experiment importer
+
+JSON/CSV/Prometheus text → `ACTUAL_RUN`. Compare workbench flags confounders (e.g. gpu_count).
+
+## Evidence model
+
+COURSE_SOURCE · EXPECTED_RESULT · SIMULATED_RESULT · ACTUAL_RUN · TUTOR_INTERPRETATION · EXTERNAL_RESEARCH
+
+## Testing
+
+```bash
+PYTHONPATH=services/api:services/twin-engine python3 -m pytest tests -q
+```
+
+## Deployment
+
+- Web: Vercel (`apps/web`, `API_PROXY` to the API)
+- API: Docker or Modal (`deploy/modal`)
+- NVIDIA runtime: `deploy/nvidia` (NIM / NVCF / Omniverse — not required for class)
+
+Original DLI README: `course-materials/NVIDIA-COURSE-README.md`.

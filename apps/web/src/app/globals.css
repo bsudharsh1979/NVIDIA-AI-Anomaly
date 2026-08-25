@@ -1,0 +1,43 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #f4f1ea;
+  --panel: #fffdf8;
+  --fg: #141414;
+  --mute: #5c5c5c;
+  --line: #d7d1c5;
+  --nv: #76b900;
+}
+
+html.dark {
+  --bg: #0c0f0c;
+  --panel: #141814;
+  --fg: #eceee8;
+  --mute: #9aa394;
+  --line: #2a3128;
+  --nv: #76b900;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+}
+
+.bg-panel { background: var(--panel); }
+.bg-bg { background: var(--bg); }
+.text-fg { color: var(--fg); }
+.text-mute { color: var(--mute); }
+.text-nv { color: var(--nv); }
+.border-line { border-color: var(--line); }
+.border-nv { border-color: var(--nv); }
+.bg-nv\/10 { background: color-mix(in srgb, var(--nv) 10%, transparent); }
+.bg-nv\/15 { background: color-mix(in srgb, var(--nv) 15%, transparent); }
+
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--nv);
+  outline-offset: 2px;
+}

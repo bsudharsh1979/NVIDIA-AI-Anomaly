@@ -1,0 +1,6 @@
+{
+  "kit_extension": "anomaly.twin.bridge",
+  "usd_root": "/World/AnomalyTwin",
+  "stream": "websocket",
+  "status": "scaffold"
+}
