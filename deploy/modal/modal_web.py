@@ -9,17 +9,28 @@ from pathlib import Path
 
 import modal
 
-ROOT = Path(__file__).resolve().parents[2]
-API_BASE = os.environ.get("NEXT_PUBLIC_API_BASE", "").strip()
-if not API_BASE:
-    sys.exit("NEXT_PUBLIC_API_BASE must be set to the live API URL before deploying modal_web.py")
 
+def _local_repo_root() -> Path | None:
+    p = Path(__file__).resolve()
+    try:
+        root = p.parents[2]
+    except IndexError:
+        return None
+    if (root / "apps" / "web").exists():
+        return root
+    return None
+
+
+ROOT = _local_repo_root()
+API_BASE = os.environ.get("NEXT_PUBLIC_API_BASE", "").strip()
 min_containers = int(os.environ.get("MODAL_MIN_CONTAINERS", "0"))
 max_containers = int(os.environ.get("MODAL_MAX_CONTAINERS", "1"))
 
 
-def _build_web() -> None:
-    web = ROOT / "apps" / "web"
+def _build_web(root: Path) -> None:
+    if not API_BASE:
+        sys.exit("NEXT_PUBLIC_API_BASE must be set to the live API URL before deploying modal_web.py")
+    web = root / "apps" / "web"
     env = {**os.environ, "NEXT_PUBLIC_API_BASE": API_BASE, "NEXT_TELEMETRY_DISABLED": "1"}
     subprocess.check_call(["npm", "ci"], cwd=web, env=env)
     subprocess.check_call(["npm", "run", "build"], cwd=web, env=env)
@@ -36,14 +47,10 @@ def _build_web() -> None:
             subprocess.check_call(["cp", "-a", str(public_src), str(dest_public)])
 
 
-# Bake the standalone tree into the image at build time.
-_build_web()
-
-image = (
-    modal.Image.from_registry("node:22-bookworm-slim")
-    .dockerfile_commands(["RUN apt-get update && apt-get install -y --no-install-recommends python3 && rm -rf /var/lib/apt/lists/*"])
-    .add_local_dir(str(ROOT / "apps" / "web" / ".next" / "standalone"), remote_path="/web")
-)
+image = modal.Image.from_registry("node:22-bookworm-slim", add_python="3.12")
+if ROOT is not None:
+    _build_web(ROOT)
+    image = image.add_local_dir(str(ROOT / "apps" / "web" / ".next" / "standalone"), remote_path="/web")
 
 app = modal.App("anomaly-twin-academy-web")
 
@@ -58,9 +65,9 @@ app = modal.App("anomaly-twin-academy-web")
 @modal.concurrent(max_inputs=100)
 @modal.web_server(port=3000)
 def web():
-    import subprocess as sp
-
     os.chdir("/web")
-    # Next standalone server.js may live at /web/server.js or /web/apps/web/server.js
     server = "/web/apps/web/server.js" if Path("/web/apps/web/server.js").exists() else "/web/server.js"
-    sp.Popen(["node", server], env={**os.environ, "PORT": "3000", "HOSTNAME": "0.0.0.0"})
+    subprocess.Popen(
+        ["node", server],
+        env={**os.environ, "PORT": "3000", "HOSTNAME": "0.0.0.0"},
+    )

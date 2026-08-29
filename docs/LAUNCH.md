@@ -14,6 +14,13 @@ cd apps/web && npm install && npm run dev
 
 Open http://localhost:3000 — Demo works with no keys.
 
+## Live (Modal profile `gamgn`)
+
+- API: https://gamgn--anomaly-twin-academy-api-fastapi-app.modal.run
+- Web: https://gamgn--anomaly-twin-academy-web-web.modal.run
+
+After first verify, redeploy with `MODAL_MIN_CONTAINERS=0` (the file default) so idle apps do not hold a warm container.
+
 ## Modal (profile `gamgn`)
 
 Create secret `academy-env` (empty keys are fine; add NIM / ElevenLabs / Perplexity to enhance):

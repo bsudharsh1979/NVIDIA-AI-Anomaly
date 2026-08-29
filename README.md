@@ -90,7 +90,8 @@ PYTHONPATH=services/api:services/twin-engine python3 -m pytest tests -q
 ## Deployment
 
 - Web: Vercel (`apps/web`, `API_PROXY` to the API)
-- API + web: Modal — `docs/LAUNCH.md` (`anomaly-twin-academy-api`, `anomaly-twin-academy-web`)
+- Live: [API](https://gamgn--anomaly-twin-academy-api-fastapi-app.modal.run) · [Web](https://gamgn--anomaly-twin-academy-web-web.modal.run)
+- Redeploy: Modal — `docs/LAUNCH.md` (`anomaly-twin-academy-api`, `anomaly-twin-academy-web`)
 - NVIDIA runtime: `deploy/nvidia` (NIM / NVCF / Omniverse — not required for class)
 
 Original DLI README: `course-materials/NVIDIA-COURSE-README.md`.

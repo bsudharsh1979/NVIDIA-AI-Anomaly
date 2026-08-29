@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db.models import MasteryState, ReviewItem
@@ -30,10 +31,15 @@ def utcnow() -> datetime:
 
 def get_mastery(db: Session, user_id: int, concept_id: str) -> MasteryState:
     row = db.query(MasteryState).filter_by(user_id=user_id, concept_id=concept_id).one_or_none()
-    if not row:
-        row = MasteryState(user_id=user_id, concept_id=concept_id)
-        db.add(row)
-        db.flush()
+    if row:
+        return row
+    try:
+        with db.begin_nested():
+            row = MasteryState(user_id=user_id, concept_id=concept_id)
+            db.add(row)
+            db.flush()
+    except IntegrityError:
+        row = db.query(MasteryState).filter_by(user_id=user_id, concept_id=concept_id).one()
     return row
 
 
