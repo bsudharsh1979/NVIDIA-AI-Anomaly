@@ -70,8 +70,8 @@ def _fsrs(row: MasteryState, rating: int) -> None:
         d = min(10.0, max(1.0, d - W[6] * (rating - 3)))
         s = s * (1 + math_exp(d, rating))
     row.difficulty = d
-    row.stability = s
-    interval = max(0.2, s)
+    row.stability = min(s, 3650.0)
+    interval = max(0.2, min(row.stability, 3650.0))
     row.next_review = utcnow() + timedelta(days=interval)
 
 

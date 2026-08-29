@@ -260,3 +260,16 @@ def test_meta_has_predict_and_teaching():
     for m in TWIN_META:
         assert m["predict_prompt"]
         assert len(m["teaching_points"]) >= 3
+
+
+@pytest.mark.parametrize("threshold", [0.001, 0.008, 0.02, 0.05, 0.1, 0.5])
+def test_threshold_metrics_bounded(threshold):
+    s = run_twin(TwinControls(scenario="threshold-roc", params={"threshold": threshold}))
+    assert 0 <= s.metrics["tpr"] <= 1
+    assert 0 <= s.metrics["fpr"] <= 1
+
+
+@pytest.mark.parametrize("sep", [0.0, 0.3, 0.6, 1.0])
+def test_gan_separation_moves_means(sep):
+    s = run_twin(TwinControls(scenario="gan-detector", params={"score_separation": sep}))
+    assert s.metrics["mean_score_normal"] >= s.metrics["mean_score_anomaly"] - 1e-9

@@ -299,3 +299,30 @@ def test_v1_and_api_notebook_ids_match(client):
     a = client.get("/api/notebooks").json()
     b = client.get("/api/v1/notebooks").json()
     assert {x["id"] for x in a} == {x["id"] for x in b}
+
+
+@pytest.mark.parametrize("path", [
+    "/api/setup",
+    "/api/voice/status",
+    "/api/risks",
+    "/api/lessons",
+    "/api/concepts",
+    "/api/twins",
+    "/api/sources",
+    "/api/notebooks",
+    "/api/graph",
+    "/api/learning/diagnostics",
+    "/api/learning/mastery",
+    "/api/learning/reviews/due",
+    "/api/learning/misconceptions",
+    "/health",
+    "/api/v1/integrity",
+    "/api/v1/home",
+    "/api/v1/cost",
+    "/api/v1/progress",
+    "/api/v1/misconceptions",
+    "/api/v1/review/due",
+])
+def test_get_surface_ok(client, path):
+    r = client.get(path)
+    assert r.status_code == 200, path
