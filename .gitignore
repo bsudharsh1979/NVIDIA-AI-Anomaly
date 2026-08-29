@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/*.db
+.env
+node_modules/
+apps/web/.next/
+apps/web/out/
+.DS_Store
+*.egg-info/
+dist/
+.coverage
+playwright-report/
+test-results/

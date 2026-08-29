@@ -1,0 +1,26 @@
+version: "3.9"
+services:
+  api:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile.api
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: sqlite:////data/academy.db
+    volumes:
+      - academy-data:/data
+      - ./course-materials:/workspace/course-materials:ro
+    working_dir: /workspace/services/api
+  web:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile.web
+    ports:
+      - "3000:3000"
+    environment:
+      API_PROXY: http://api:8000
+    depends_on:
+      - api
+volumes:
+  academy-data:
