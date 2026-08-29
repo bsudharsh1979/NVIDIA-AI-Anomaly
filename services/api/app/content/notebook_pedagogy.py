@@ -56,17 +56,49 @@ def pedagogy_for_cell(filename: str, index: int, cell_type: str, source: str) ->
             why = "Assessment blank. Do not reveal a canned 'correct' patch unless in assessment grading mode after an attempt."
             happens = "Learner must fill this; stored solutions are not executed."
 
+    business = _business(filename, src)
     return {
         "plain_english": plain,
+        "plain": plain,
         "line_by_line": line_by_line,
         "why_this_exists": why,
+        "why": why,
+        "business_impact": business,
+        "business": business,
         "what_should_happen": happens,
+        "should": happens,
         "how_to_verify": verify,
+        "verify": verify,
         "common_failure": failure,
+        "failure": failure,
         "try_modifying": modify,
         "commands": _commands(src),
         "blocked_execution": True,
+        "never_execute": True,
+        "execution_blocked": True,
     }
+
+
+def _business(filename: str, src: str) -> str:
+    low = (src or "").lower()
+    name = filename.lower()
+    if "accuracy" in low and "auc" not in low:
+        return "A pretty accuracy number can hide missed attacks and still pass a slide review."
+    if "confusion" in low or "roc" in low or "threshold" in low:
+        return "The operating point decides how many analysts you burn per true catch."
+    if "gpu" in low or "tree_method" in low:
+        return "Faster training buys more trials in a fixed meeting-to-meeting budget — not a promised AUC."
+    if "minmax" in low or "scaler" in low:
+        return "A leaked scaler makes a demo look better than the SOC will ever see."
+    if "gan" in name or "discriminator" in low or "percentile" in low:
+        return "A copied 1% cut fails the week the attack mix changes — pages go quiet or explode."
+    if "autoencoder" in low or "recon" in low:
+        return "Reconstruction is a cheap way to flag 'unlike normal' when you cannot afford labels for every family."
+    if "nsl" in low or "assessment" in name:
+        return "Gates are classroom stamps. Customers still care whether rare families were caught."
+    if src.strip().startswith("!") or "nvidia-smi" in low:
+        return "Shell checks belong in a lab VM, not in an automated pipeline pointed at production."
+    return "This cell is how a SOC story becomes a metric, a model, or a decision — not a number to quote without its evidence type."
 
 
 def _plain(cell_type: str, src: str) -> str:

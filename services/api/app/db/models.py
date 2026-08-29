@@ -35,10 +35,12 @@ class Course(Base):
 class SourceArtifact(Base):
     __tablename__ = "source_artifacts"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    sid: Mapped[str] = mapped_column(String(40), unique=True, index=True)
     course_id: Mapped[int] = mapped_column(ForeignKey("courses.id"))
     source_type: Mapped[str] = mapped_column(String(40))  # notebook, pptx, pdf, script, image
     file: Mapped[str] = mapped_column(String(512), index=True)
     title: Mapped[str] = mapped_column(String(240), default="")
+    content_sha256: Mapped[str] = mapped_column(String(64), default="")
     extra: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     spans: Mapped[list[SourceSpan]] = relationship(back_populates="artifact")
 
@@ -46,6 +48,7 @@ class SourceArtifact(Base):
 class SourceSpan(Base):
     __tablename__ = "source_spans"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    sid: Mapped[str] = mapped_column(String(40), unique=True, index=True)
     artifact_id: Mapped[int] = mapped_column(ForeignKey("source_artifacts.id"), index=True)
     locator: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     heading: Mapped[str] = mapped_column(String(400), default="")
@@ -59,6 +62,7 @@ class SourceSpan(Base):
 class Notebook(Base):
     __tablename__ = "notebooks"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    sid: Mapped[str] = mapped_column(String(40), unique=True, index=True)
     file: Mapped[str] = mapped_column(String(512), unique=True)
     title: Mapped[str] = mapped_column(String(240))
     order_index: Mapped[int] = mapped_column(Integer, default=0)
@@ -88,6 +92,7 @@ class Concept(Base):
     school: Mapped[str] = mapped_column(Text, default="")
     engineer: Mapped[str] = mapped_column(Text, default="")
     research: Mapped[str] = mapped_column(Text, default="")
+    analogy: Mapped[str] = mapped_column(Text, default="")
     twin_id: Mapped[str] = mapped_column(String(80), default="")
     sources: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
     tags: Mapped[list[str]] = mapped_column(JSON, default=list)

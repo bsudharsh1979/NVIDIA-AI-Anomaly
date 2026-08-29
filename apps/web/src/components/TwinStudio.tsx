@@ -4,7 +4,15 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { EvidenceBadge } from "./EvidenceBadge";
 
-type TwinMeta = { id: string; title: string; presets: Record<string, number | string | boolean>; evidence_type: string };
+type TwinMeta = {
+  id: string;
+  title: string;
+  presets: Record<string, number | string | boolean>;
+  evidence_type: string;
+  predict_prompt?: string;
+  teaching_points?: string[];
+  suggestions?: { id: string; title: string; params: Record<string, number | string | boolean> }[];
+};
 type State = { scenario: string; evidence_type: string; notes: string; metrics: Record<string, number>; series: Record<string, number[]>; labels: Record<string, unknown>; warnings: string[] };
 
 export function TwinStudio({ id }: { id: string }) {
@@ -49,6 +57,31 @@ export function TwinStudio({ id }: { id: string }) {
         <EvidenceBadge type="SIMULATED_RESULT" />
       </div>
       <p className="text-sm text-mute">Predict before you run. Outcomes stay simulations — never actual KDD99 measurements.</p>
+      {meta.predict_prompt && <p className="text-sm">{meta.predict_prompt}</p>}
+      {!!meta.teaching_points?.length && (
+        <ul className="text-xs text-mute list-disc pl-5">
+          {meta.teaching_points.map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
+      )}
+      {!!meta.suggestions?.length && (
+        <div className="flex flex-wrap gap-2">
+          {meta.suggestions.map((s) => (
+            <button
+              key={s.id}
+              className="text-xs border border-line px-2 py-1 rounded hover:border-nv"
+              onClick={() => {
+                setParams({ ...s.params });
+                setState(null);
+                setLocked(true);
+              }}
+            >
+              {s.title}
+            </button>
+          ))}
+        </div>
+      )}
       <label className="block text-sm">
         Your prediction
         <textarea className="mt-1 w-full bg-panel border border-line rounded p-2" rows={2} value={pred} onChange={(e) => setPred(e.target.value)} placeholder="What happens if you change this knob?" />
@@ -76,9 +109,12 @@ export function TwinStudio({ id }: { id: string }) {
           </label>
         ))}
       </div>
-      <button className="bg-nv text-black font-medium px-4 py-2 rounded" onClick={run}>
-        Run simulation
+      <button className="bg-nv text-black font-medium px-4 py-2 rounded disabled:opacity-40" onClick={run} disabled={!pred.trim()}>
+        {pred.trim() ? "Run simulation" : "Predict first"}
       </button>
+      {id === "incident-soc" && state?.labels?.ground_truth === "WITHHELD" && (
+        <p className="text-amber-200 text-sm">Ground truth withheld until you commit a diagnosis (set committed=true and a diagnosis id).</p>
+      )}
       {err && <p className="text-rose-300 text-sm">{err}</p>}
       <TwinDiagram id={id} params={params} state={state} />
       {state && !locked && (

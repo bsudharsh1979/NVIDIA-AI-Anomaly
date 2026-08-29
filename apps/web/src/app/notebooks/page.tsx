@@ -19,6 +19,7 @@ export default function NotebooksPage() {
             <div className="font-medium">{n.title}</div>
             <div className="text-xs text-mute mt-1">{n.file} · {n.cells} cells</div>
             <p className="text-sm mt-2">{n.overview?.purpose}</p>
+            <div className="text-nv text-xs mt-2">Open studio · lecture at ?walkthrough=1</div>
           </Link>
         ))}
       </div>

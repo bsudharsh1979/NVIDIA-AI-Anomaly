@@ -27,6 +27,11 @@ export default function ConceptDetail() {
         ))}
       </div>
       <article className="bg-panel border border-line rounded-lg p-4 leading-relaxed">{c[depth]}</article>
+      {c.analogy && (
+        <p className="text-sm text-mute">
+          <strong>Analogy.</strong> {c.analogy}
+        </p>
+      )}
       <EvidenceBadge type="COURSE_SOURCE" />
       <div>
         <h2 className="font-medium text-sm mb-2">Sources</h2>

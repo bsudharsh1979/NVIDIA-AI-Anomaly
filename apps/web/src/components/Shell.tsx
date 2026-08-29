@@ -11,6 +11,7 @@ const NAV = [
   ["Concept Map", "/concepts"],
   ["Notebooks", "/notebooks"],
   ["Digital Twins", "/twins"],
+  ["Risks", "/risks"],
   ["Experiments", "/experiments"],
   ["Practice", "/practice"],
   ["Review", "/review"],
@@ -76,6 +77,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
           ))}
         </header>
         <main className="flex-1 p-4 md:p-8 max-w-6xl w-full mx-auto">{children}</main>
+        <footer className="px-4 md:px-8 pb-6 text-[11px] text-mute max-w-6xl w-full mx-auto">
+          Not affiliated with or endorsed by NVIDIA. Course notebooks and slides in course-materials/ are bring-your-own
+          personal-use DLI content. App explanations are written in our own words.
+        </footer>
       </div>
     </div>
   );

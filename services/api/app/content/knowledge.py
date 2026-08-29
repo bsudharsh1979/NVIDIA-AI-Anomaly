@@ -6,6 +6,8 @@ color is isolated in `research` depth and must still not overwrite course claims
 
 from __future__ import annotations
 
+from app.content.extra_concepts import EXTRA_CONCEPTS
+
 CONCEPTS: list[dict] = [
     {
         "id": "anomaly",
@@ -889,6 +891,20 @@ MISCONCEPTIONS: list[dict] = [
         "sources": [{"source_type": "notebook", "file": "Lab1-Anomaly Detection in Network Data using GPU-Accelerated XGBoost.ipynb", "cell_index": 66}],
     },
 ]
+
+def all_concepts() -> list[dict]:
+    """Primary graph plus extras; every node has school/engineer/research/analogy."""
+    seen: set[str] = set()
+    out: list[dict] = []
+    for c in CONCEPTS + EXTRA_CONCEPTS:
+        if c["id"] in seen:
+            continue
+        seen.add(c["id"])
+        row = dict(c)
+        row.setdefault("analogy", row.get("school") or row.get("summary") or "")
+        out.append(row)
+    return out
+
 
 LESSONS: list[dict] = [
     {

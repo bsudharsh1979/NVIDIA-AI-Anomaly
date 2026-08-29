@@ -1,5 +1,8 @@
 import os
 from pathlib import Path
 
-# Isolate test DB before app import in test_api (that file sets env in-process).
-os.environ.setdefault("DATABASE_URL", f"sqlite:///{Path('/tmp/academy-test.db')}")
+db = Path("/tmp/academy-test.db")
+for extra in (db, Path(str(db) + "-wal"), Path(str(db) + "-shm")):
+    if extra.exists():
+        extra.unlink()
+os.environ["DATABASE_URL"] = f"sqlite:///{db}"

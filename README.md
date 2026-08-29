@@ -61,7 +61,9 @@ On API boot, notebooks, PPTX, and preprocess scripts are parsed **without execut
 
 ## Digital twins
 
-Ten educational simulations (feature pipeline, imbalance, GPU XGBoost, autoencoder, ROC threshold, GAN training/detector, method compare, latent clusters, assessment). Output is always `SIMULATED_RESULT`.
+Twelve educational simulations (feature pipeline, imbalance, GPU XGBoost, autoencoder, ROC threshold, GAN training/detector, method compare, latent clusters, assessment, SOC incident desk, risk radar). Output is always `SIMULATED_RESULT`.
+
+Audio lectures: simple (default) and expert walkthroughs with a first-mention glossary, stage cell-ranges, and `POST /voice/tts` with `clip:false`.
 
 ## Omniverse
 
@@ -88,7 +90,7 @@ PYTHONPATH=services/api:services/twin-engine python3 -m pytest tests -q
 ## Deployment
 
 - Web: Vercel (`apps/web`, `API_PROXY` to the API)
-- API: Docker or Modal (`deploy/modal`)
+- API + web: Modal — `docs/LAUNCH.md` (`anomaly-twin-academy-api`, `anomaly-twin-academy-web`)
 - NVIDIA runtime: `deploy/nvidia` (NIM / NVCF / Omniverse — not required for class)
 
 Original DLI README: `course-materials/NVIDIA-COURSE-README.md`.

@@ -5,14 +5,30 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "services" / "api"))
 
+from app.content.knowledge import all_concepts
 from app.content.questions import generate_questions
+from app.content.risks import RISKS
 from app.experiments.importing import confounders, parse_import
 from app.tutor.engine import detect_intent, teachback_score
 
 
+def test_concept_graph_size_and_depths():
+    cs = all_concepts()
+    assert len(cs) >= 100
+    for c in cs:
+        assert c.get("school")
+        assert c.get("engineer")
+        assert c.get("research")
+        assert c.get("analogy")
+
+
+def test_risks_count():
+    assert 15 <= len(RISKS) <= 25
+
+
 def test_question_bank_size_and_sources():
     qs = generate_questions()
-    assert len(qs) >= 150
+    assert len(qs) >= 500
     kinds = {}
     for q in qs:
         kinds[q["kind"]] = kinds.get(q["kind"], 0) + 1

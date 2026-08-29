@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from app.content.knowledge import CONCEPTS
+from app.content.knowledge import CONCEPTS, all_concepts
 from app.providers.llm import TutorModelProvider, provider_from_id
 from app.providers.research import PerplexityResearchProvider
 from app.retrieval.search import search_spans
@@ -66,7 +66,7 @@ def detect_intent(text: str) -> str:
 
 
 def teachback_score(transcript: str, concept_id: str) -> dict:
-    concept = next((c for c in CONCEPTS if c["id"] == concept_id), None)
+    concept = next((c for c in all_concepts() if c["id"] == concept_id), None)
     if not concept:
         return {"correct": [], "partial": [], "missing": ["unknown concept"], "confused": [], "score": 0}
     needles = {

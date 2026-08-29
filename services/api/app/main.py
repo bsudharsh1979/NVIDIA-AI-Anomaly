@@ -18,11 +18,14 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "services" / "twin-engine"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from twin_engine import PRESETS, TwinControls, run_twin  # noqa: E402
+from twin_engine import PRESETS, SUGGESTIONS, TWIN_META, TwinControls, run_twin  # noqa: E402
 from twin_engine.state import EvidenceType  # noqa: E402
 
+from app.academy_routes import router as academy_router  # noqa: E402
 from app.config import settings  # noqa: E402
-from app.content.knowledge import CONCEPTS, LESSONS  # noqa: E402
+from app.content.knowledge import CONCEPTS, LESSONS, all_concepts  # noqa: E402
+from app.content.walkthrough import build_walkthrough  # noqa: E402
+from app.resolve import resolve_notebook, resolve_source  # noqa: E402
 from app.db.models import (  # noqa: E402
     Bookmark,
     Concept,
@@ -82,14 +85,17 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Anomaly Twin Academy API", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="Anomaly Twin Academy API", version="1.1.0", lifespan=lifespan)
+CORS_ORIGIN_REGEX = r"https://.*\.modal\.run|http://localhost:\d+|http://127\.0\.0\.1:\d+"
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()] + ["*"],
+    allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
+    allow_origin_regex=CORS_ORIGIN_REGEX,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(academy_router, prefix="/api")
 
 images = settings.course_materials_dir / "images"
 if images.exists():
@@ -236,6 +242,7 @@ def get_concept(cid: str, db: Session = Depends(get_db), user: User = Depends(cu
         "school": c.school,
         "engineer": c.engineer,
         "research": c.research,
+        "analogy": c.analogy,
         "twin_id": c.twin_id,
         "sources": c.sources,
         "tags": c.tags,
@@ -305,21 +312,28 @@ def lesson_progress(lid: str, body: LessonStep, db: Session = Depends(get_db), u
 @app.get("/api/v1/notebooks")
 def notebooks(db: Session = Depends(get_db)) -> list[dict]:
     rows = db.query(Notebook).order_by(Notebook.order_index).all()
-    return [{"id": n.id, "file": n.file, "title": n.title, "order": n.order_index, "overview": n.overview, "cells": len(n.cells)} for n in rows]
+    return [{"id": n.sid, "file": n.file, "title": n.title, "order": n.order_index, "overview": n.overview, "cells": len(n.cells)} for n in rows]
+
+
+@app.get("/api/v1/notebooks/{nid}/walkthrough")
+def notebook_walkthrough_v1(nid: str, depth: str = "simple", db: Session = Depends(get_db)) -> dict:
+    n = resolve_notebook(db, nid)
+    n_cells = db.query(NotebookCell).filter_by(notebook_id=n.id).count()
+    payload = build_walkthrough(n.file, n_cells, depth)
+    payload["id"] = n.sid
+    return payload
 
 
 @app.get("/api/v1/notebooks/{nid}")
-def notebook(nid: int, db: Session = Depends(get_db), user: User = Depends(current_user)) -> dict:
-    n = db.get(Notebook, nid)
-    if not n:
-        raise HTTPException(404)
+def notebook(nid: str, db: Session = Depends(get_db), user: User = Depends(current_user)) -> dict:
+    n = resolve_notebook(db, nid)
     cells = (
         db.query(NotebookCell).filter_by(notebook_id=n.id).order_by(NotebookCell.cell_index).all()
     )
     apply_evidence(db, user.id, "kdd99" if n.order_index == 1 else "autoencoder" if n.order_index == 2 else "gan" if n.order_index == 3 else "nsl-kdd", "viewed", True)
     db.commit()
     return {
-        "id": n.id,
+        "id": n.sid,
         "file": n.file,
         "title": n.title,
         "overview": n.overview,
@@ -333,6 +347,7 @@ def notebook(nid: int, db: Session = Depends(get_db), user: User = Depends(curre
                 "pedagogy": c.pedagogy,
                 "locator": {"source_type": "notebook", "file": n.file, "cell_index": c.cell_index},
                 "output_evidence": "EXPECTED_RESULT" if c.outputs else None,
+                "never_execute": True,
             }
             for c in cells
         ],
@@ -342,22 +357,20 @@ def notebook(nid: int, db: Session = Depends(get_db), user: User = Depends(curre
 @app.get("/api/v1/sources")
 def sources(db: Session = Depends(get_db)) -> list[dict]:
     arts = db.query(SourceArtifact).all()
-    return [{"id": a.id, "type": a.source_type, "file": a.file, "title": a.title} for a in arts]
+    return [{"id": a.sid, "type": a.source_type, "file": a.file, "title": a.title} for a in arts]
 
 
 @app.get("/api/v1/sources/{sid}")
-def source_detail(sid: int, db: Session = Depends(get_db)) -> dict:
-    a = db.get(SourceArtifact, sid)
-    if not a:
-        raise HTTPException(404)
+def source_detail(sid: str, db: Session = Depends(get_db)) -> dict:
+    a = resolve_source(db, sid)
     spans = db.query(SourceSpan).filter_by(artifact_id=a.id).all()
     return {
-        "id": a.id,
+        "id": a.sid,
         "type": a.source_type,
         "file": a.file,
         "title": a.title,
         "spans": [
-            {"id": s.id, "locator": s.locator, "heading": s.heading, "text": s.text, "evidence_type": s.evidence_type, "cell_type": s.cell_type}
+            {"id": s.sid, "locator": s.locator, "heading": s.heading, "text": s.text, "evidence_type": s.evidence_type, "cell_type": s.cell_type}
             for s in spans
         ],
     }
@@ -437,22 +450,14 @@ def teachback(body: TeachBody, db: Session = Depends(get_db), user: User = Depen
 
 @app.get("/api/v1/twins")
 def twins() -> list[dict]:
-    meta = [
-        {"id": "feature-pipeline", "title": "KDD99 feature pipeline", "level": "fundamentals"},
-        {"id": "class-imbalance", "title": "Class imbalance vs accuracy", "level": "metrics"},
-        {"id": "xgboost-gpu", "title": "GPU XGBoost boosting", "level": "lab1"},
-        {"id": "autoencoder", "title": "Deep autoencoder reconstruction", "level": "lab2"},
-        {"id": "threshold-roc", "title": "Threshold / ROC flight sim", "level": "metrics"},
-        {"id": "gan-training", "title": "GAN training loop", "level": "lab3"},
-        {"id": "gan-detector", "title": "Discriminator as detector", "level": "lab3"},
-        {"id": "method-compare", "title": "XGB vs AE vs GAN", "level": "synthesis"},
-        {"id": "latent-clusters", "title": "Latent k-means labeling", "level": "lab2"},
-        {"id": "assessment-arena", "title": "NSL-KDD assessment arena", "level": "assessment"},
-    ]
-    for m in meta:
-        m["presets"] = PRESETS[m["id"]]
-        m["evidence_type"] = EvidenceType.SIMULATED_RESULT.value
-    return meta
+    out = []
+    for m in TWIN_META:
+        item = dict(m)
+        item["presets"] = PRESETS[m["id"]]
+        item["suggestions"] = SUGGESTIONS.get(m["id"], [])
+        item["evidence_type"] = EvidenceType.SIMULATED_RESULT.value
+        out.append(item)
+    return out
 
 
 class TwinBody(BaseModel):
@@ -803,15 +808,17 @@ def _set_resume(db: Session, user: User, summary: str, route: str) -> None:
 class VoiceTTS(BaseModel):
     text: str
     provider: str | None = None
+    language: str | None = "en"
+    clip: bool = False
 
 
 @app.post("/api/v1/voice/tts")
 def tts(body: VoiceTTS, user: User = Depends(current_user)) -> dict:
-    v = voice_from_id(body.provider or user.voice_provider)
+    v = voice_from_id(body.provider or user.voice_provider or "auto")
     try:
-        return v.tts(body.text)
+        return v.tts(body.text, clip=body.clip, language=body.language or "en")
     except Exception as e:
-        return {"audio_b64": None, "detail": str(e)[:200], "status": "offline"}
+        return {"audio_b64": None, "detail": str(e)[:200], "status": "offline", "clip": body.clip}
 
 
 class InterruptBody(BaseModel):

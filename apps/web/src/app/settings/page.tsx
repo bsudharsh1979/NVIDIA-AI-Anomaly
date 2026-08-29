@@ -7,11 +7,13 @@ import { api } from "@/lib/api";
 export default function SettingsPage() {
   const [depth, setDepth] = useState("engineer");
   const [research, setResearch] = useState(false);
+  const [setup, setSetup] = useState<any>(null);
   useEffect(() => {
     api<any>("/api/v1/providers/status").then((s) => {
       setDepth(s.selected.explanation_depth);
       setResearch(s.selected.research_mode);
     });
+    api<any>("/api/setup").then(setSetup).catch(() => undefined);
   }, []);
   return (
     <div className="space-y-6">
@@ -51,6 +53,19 @@ export default function SettingsPage() {
           <option value="research">Research</option>
         </select>
       </label>
+      {setup && (
+        <section className="border border-line rounded p-4 text-sm space-y-1">
+          <h2 className="font-medium">Go-live checklist</h2>
+          <p>{setup.disclaimer}</p>
+          <ul className="text-xs text-mute">
+            {Object.entries(setup.keys || {}).map(([k, v]) => (
+              <li key={k}>
+                {k}: {v ? "configured" : "not set (demo still works)"}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

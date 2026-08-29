@@ -32,6 +32,8 @@ TwinId = Literal[
     "method-compare",
     "latent-clusters",
     "assessment-arena",
+    "incident-soc",
+    "risk-radar",
 ]
 
 

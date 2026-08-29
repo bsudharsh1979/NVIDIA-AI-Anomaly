@@ -425,6 +425,90 @@ def assessment_arena(params: dict[str, Any]) -> TwinState:
     )
 
 
+def incident_soc(params: dict[str, Any]) -> TwinState:
+    from .catalog import INCIDENT_TRUTH
+
+    incident_id = int(clamp(float(params.get("incident_id", 1)), 1, 4))
+    committed = bool(params.get("committed", False))
+    diagnosis = str(params.get("diagnosis", "")).strip()
+    pack = INCIDENT_TRUTH[incident_id]
+    truth = pack["id"]
+    match = 1.0 if committed and diagnosis == truth else 0.0
+    labels: dict[str, Any] = {
+        "incident_id": incident_id,
+        "title": pack["title"],
+        "symptoms": pack["symptoms"],
+        "committed": committed,
+        "options": [INCIDENT_TRUTH[i]["id"] for i in sorted(INCIDENT_TRUTH)],
+        "diagnosis": diagnosis if committed else "",
+    }
+    if committed:
+        labels["ground_truth"] = truth
+        labels["correct"] = bool(match)
+    else:
+        labels["ground_truth"] = "WITHHELD"
+        labels["hint"] = "Commit a diagnosis before the twin reveals ground truth."
+    return TwinState(
+        scenario="incident-soc",
+        notes="Educational SOC desk. Ground truth is withheld until commit_diagnosis/committed is true.",
+        metrics={
+            "incident_id": float(incident_id),
+            "committed": 1.0 if committed else 0.0,
+            "diagnosis_match": match,
+            "options_count": float(len(INCIDENT_TRUTH)),
+        },
+        labels=labels,
+        warnings=["This is a teaching incident, not a live packet capture."],
+    )
+
+
+def risk_radar(params: dict[str, Any]) -> TwinState:
+    knobs = {
+        "report_accuracy_only": clamp(float(params.get("report_accuracy_only", 0)), 0, 1),
+        "fit_scaler_on_all": clamp(float(params.get("fit_scaler_on_all", 0)), 0, 1),
+        "assume_labels": clamp(float(params.get("assume_labels", 0)), 0, 1),
+        "copy_percentile": clamp(float(params.get("copy_percentile", 0)), 0, 1),
+        "ignore_fp_cost": clamp(float(params.get("ignore_fp_cost", 0)), 0, 1),
+        "unpickle_uploads": clamp(float(params.get("unpickle_uploads", 0)), 0, 1),
+        "treat_sim_as_actual": clamp(float(params.get("treat_sim_as_actual", 0)), 0, 1),
+        "skip_youden": clamp(float(params.get("skip_youden", 0)), 0, 1),
+    }
+    risks = {
+        "accuracy_trap": knobs["report_accuracy_only"] * 0.7 + knobs["ignore_fp_cost"] * 0.3,
+        "scaler_leak": knobs["fit_scaler_on_all"],
+        "zero_day_blind": knobs["assume_labels"],
+        "percentile_mismatch": knobs["copy_percentile"],
+        "soc_fatigue": knobs["ignore_fp_cost"] * 0.6 + knobs["skip_youden"] * 0.4,
+        "pickle_exec": knobs["unpickle_uploads"],
+        "sim_cited_as_fact": knobs["treat_sim_as_actual"],
+        "bad_operating_point": knobs["skip_youden"] * 0.7 + knobs["copy_percentile"] * 0.3,
+    }
+    overall = sum(risks.values()) / len(risks)
+    drills = {
+        "accuracy_trap": "class-imbalance",
+        "scaler_leak": "feature-pipeline",
+        "zero_day_blind": "method-compare",
+        "percentile_mismatch": "gan-detector",
+        "soc_fatigue": "threshold-roc",
+        "pickle_exec": "risk-radar",
+        "sim_cited_as_fact": "method-compare",
+        "bad_operating_point": "threshold-roc",
+    }
+    lit = [k for k, v in risks.items() if v >= 0.5]
+    return TwinState(
+        scenario="risk-radar",
+        notes="Operational risk scores are teaching weights, not an actuarial model.",
+        metrics={
+            **{f"risk_{k}": v for k, v in risks.items()},
+            "overall_risk": overall,
+            "lit_count": float(len(lit)),
+            **knobs,
+        },
+        labels={"lit_risks": lit, "drills": {k: drills[k] for k in lit}, "knobs": knobs},
+        warnings=["Turn a knob, predict which risk lights, then run. Scores stay SIMULATED_RESULT."],
+    )
+
+
 SCENARIOS = {
     "feature-pipeline": feature_pipeline,
     "class-imbalance": class_imbalance,
@@ -436,6 +520,8 @@ SCENARIOS = {
     "method-compare": method_compare,
     "latent-clusters": latent_clusters,
     "assessment-arena": assessment_arena,
+    "incident-soc": incident_soc,
+    "risk-radar": risk_radar,
 }
 
 
@@ -468,5 +554,16 @@ PRESETS = {
         "test_size": 0.25,
         "num_class": 5,
         "ae_learning_rate": 1e-4,
+    },
+    "incident-soc": {"incident_id": 1, "committed": False, "diagnosis": ""},
+    "risk-radar": {
+        "report_accuracy_only": 0,
+        "fit_scaler_on_all": 0,
+        "assume_labels": 0,
+        "copy_percentile": 0,
+        "ignore_fp_cost": 0,
+        "unpickle_uploads": 0,
+        "treat_sim_as_actual": 0,
+        "skip_youden": 0,
     },
 }

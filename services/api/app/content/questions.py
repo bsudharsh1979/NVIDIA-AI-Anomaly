@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.content.knowledge import CONCEPTS, MISCONCEPTIONS
+from app.content.knowledge import MISCONCEPTIONS, all_concepts
 
 KINDS = {
     "recall": 1,
@@ -29,7 +29,7 @@ def generate_questions() -> list[dict]:
         qid = kwargs.pop("id", f"q{n:04d}")
         qs.append({"id": qid, **kwargs})
 
-    for c in CONCEPTS:
+    for c in all_concepts():
         src = _src(c)
         add(
             id=f"rec-{c['id']}",
@@ -122,7 +122,7 @@ def generate_questions() -> list[dict]:
                 "2": "No Gateway API in these notebooks.",
                 "3": "KDD99 is tabular connection records.",
             },
-            source=_src(next(x for x in CONCEPTS if x["id"] == a)),
+            source=_src(next(x for x in all_concepts() if x["id"] == a)),
         )
 
     troubles = [
@@ -267,11 +267,11 @@ def generate_questions() -> list[dict]:
             answer=ans,
             explanation="Architecture as taught in the DLI notebooks — not inference-serving stacks.",
             why_wrong={str(i): "Wrong stack for this course." for i in range(len(opts)) if i != ans},
-            source=_src(next(x for x in CONCEPTS if x["id"] == cid)),
+            source=_src(next(x for x in all_concepts() if x["id"] == cid)),
         )
 
     # Expand application / troubleshoot / compare volume with concept-local scenarios
-    for c in CONCEPTS:
+    for c in all_concepts():
         src = _src(c)
         add(
             id=f"app2-{c['id']}",
@@ -326,7 +326,7 @@ def generate_questions() -> list[dict]:
             answer=ans,
             explanation="Prediction items; check the cited course source rather than the twin.",
             why_wrong={str(i): "Not the course figure or lab hope." for i in range(len(opts)) if i != ans},
-            source=_src(next(x for x in CONCEPTS if x["id"] == cid)),
+            source=_src(next(x for x in all_concepts() if x["id"] == cid)),
         )
 
     assess = [
@@ -398,7 +398,7 @@ def generate_questions() -> list[dict]:
         ("Design a 10-minute drill on {name}. Best active-learning order:",
          ["Predict then run the matching twin then explain back", "Read PDF chatbot answers only", "Execute kubectl from the notebook", "Skip evidence badges"], 0),
     ]
-    for c in CONCEPTS:
+    for c in all_concepts():
         src = _src(c)
         for i, (stem_t, opts, ans) in enumerate(templates):
             add(
